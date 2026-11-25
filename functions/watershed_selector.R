@@ -5,7 +5,7 @@
 
 watershed.selector <- function(watershed = NULL,
                                directory = NULL,
-                               flush = T){
+                               flush = F){
   options(timeout=100)
   if (require(sf)==FALSE){install.packages("sf")}
   library(sf)
