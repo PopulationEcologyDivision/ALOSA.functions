@@ -8,16 +8,42 @@ channel=dbConnect(DBI::dbDriver("Oracle"), oracle.username.GASP, oracle.password
                   believeNRows=FALSE)
 library(lubridate)
 ####Count data####
+#2014
+
+vdcount14<-onespecies.river.escapement(fixtime=F,
+                                       downstream.migration = F,
+                                       database = T,
+                                       year=2014,
+                                       site=2,
+                                       channel=channel)
+vdcount14$year<-2014
+
+#2015
+#need to get the two species going for this
+vdcount15<-onespecies.river.escapement(fixtime=F,
+                                               downstream.migration = F,
+                                               database = T,
+                                               year=2015,
+                                               site=2,
+                                               channel=channel)
+vdcount15$year<-2015
+
+onespecies.river.escapement(fixtime=F,
+                            downstream.migration = F,
+                            database = T,
+                            year=2023,
+                            site=3,
+                            channel=channel)
+
 #2018
 #no sppecies ID, total count
-#not in database FIX ME
-# vdcount18<-onespecies.river.escapement(fixtime=T,
-#                                        downstream.migration = F,
-#                                        database = T,
-#                                        year=2018,
-#                                        site=2,
-#                                        channel=channel)
-# vdcount18$year<-2018
+vdcount18<-onespecies.river.escapement(fixtime=F,
+                                       downstream.migration = F,
+                                       database = T,
+                                       year=2018,
+                                       site=2,
+                                       channel=channel)
+vdcount18$year<-2018
 #2019
 #samples were taken every day, so no need for interpolation
 pp19<-split_species(2019,2,channel)
@@ -426,4 +452,5 @@ rm(list = c("agedata19","agedata21","agedata22","agedata24","agedata25"))
 #cleanup
 rm(list=c("a1","b1","doy.df","glmfit","ph23.count.data","phcount22","phcount23","phcount24",
           "pp19","pp21","pp22","pp23","pp23long","pp24","pp24long","pp25","summary_data_check",
-          "templist","vdcount19","vdcount21","vdcount22","vdcount23","vdcount24","vdcount25"))
+          "templist","vdcount19","vdcount21","vdcount22","vdcount23","vdcount24","vdcount25",
+          "i","mergedays","missingdays","possiblephcount"))

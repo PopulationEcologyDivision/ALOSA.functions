@@ -14,18 +14,21 @@
 # This functions uses:
 #     - no other user defined functions used.
 
-missingstrata<-function(data,start.end){
+missingstrata<-function(data,start.end,missingdoy){
   
   #dataframe showing day numbers and strata 
   stratavec <- unique(data$strata)
-  
-  junk99<-data.frame(dayofyear=factor(start.end[1]:start.end[2],
-                                      levels=c(as.character(start.end[1]:start.end[2]))),
-                    strata=factor(rep(stratavec,each=length(start.end[1]:start.end[2])),
+  #the setdiff call below will allow for the blank dataframe to be created with
+  #all days of the year from start to end EXCLDUING the specficied missingdays
+  #where no counts were compeleted. this precents an error from occuring
+  #when the model trys to fill in predictions for the missing dayofyear factor
+  junk99<-data.frame(dayofyear=factor(setdiff(start.end[1]:start.end[2],missingdoy),
+                                      levels=c(as.character(setdiff(start.end[1]:start.end[2],missingdoy)))),
+                    strata=factor(rep(stratavec,each=length(setdiff(start.end[1]:start.end[2],missingdoy))),
                                    levels=c(as.character(stratavec)))
                      
-                     ) 
-  
+                     )
+
   ##data from the database has rows with no counts removed. previously this script
   ##did not fill in the missing times. merging the junk99 object with the count
   ##object creates blank rows for any missing counts, allowing the next section
@@ -75,6 +78,7 @@ missingstrata<-function(data,start.end){
     {
       data$se[i]=data$sd[i]/sqrt(data$n.counts[i])
     }
-  }  
+  } 
+  #the output summary.data object is missing any dayofyears with 0 counts
   return(data)
 }

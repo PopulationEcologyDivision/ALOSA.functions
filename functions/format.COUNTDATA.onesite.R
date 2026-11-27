@@ -45,12 +45,15 @@ format.COUNTDATA.onesite <- function(filename){
   
   data$SITE_ID <- siteID
   
-  for(i in 1:dim(data)[1]){
-    
-    if(is.na(data$count.upstream[i]) & !is.na(data$count.downstream[i])){ data$count.upstream[i] = 0 }
-    
-    if(!is.na(data$count.upstream[i]) & is.na(data$count.downstream[i])){ data$count.downstream[i] = 0 }
-    
+  missingdata<-unique(c(which(is.na(data$count.upstream)),which(is.na(data$count.downstream))))
+  
+  print(paste0("Missing count data on row ",missingdata))
+  
+  complete.data.flag = readline(prompt = "Continue (1) and exclude rows with missing data or stop (0) and fix: ")
+  
+  if(complete.data.flag==0){stop("GO FIX THE DATA")}else if(complete.data.flag==1)
+  {
+    data <- data[complete.cases(data[ , c("count.upstream", "count.downstream")]), ]
   }
   
   col_order <- c("COUNT_ID", "SITE_ID", "year", "mon", "day","camera.desc", "strata", "time", "count.upstream", "count.downstream", "notes", "minutes", "seconds")
@@ -58,8 +61,6 @@ format.COUNTDATA.onesite <- function(filename){
   data <- data[ , col_order]
   
   names(data) <- c("COUNT_ID", "SITE_ID", "YEAR", "MON", "DAY","CAMERA_DESC", "STRATA", "TIME", "COUNT_UP", "COUNT_DOWN", "NOTES", "MINUTES", "SECONDS") 
-  
-  data <- data[complete.cases(data[ , c("COUNT_UP", "COUNT_DOWN")]), ]
   
   return(data)
   
