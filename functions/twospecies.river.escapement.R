@@ -178,16 +178,32 @@ twospecies.river.escapement<-function(count.data,
   #add column containing total number of time units per strata per day
   n.strata=max(data$strata,na.rm=T)
   
-  if(!(n.strata==5|n.strata==6)){
-    stop("Number of Strata must be 5 or 6") }
-  
   if(n.strata==5){
     min5.periods<-data.frame(strata=c(1,2,3,4,5),
                              n.periods=c(72,72,48,48,48)) }
   if(n.strata==6){
     min5.periods<-data.frame(strata=c(1,2,3,4,5,6),
                              n.periods=c(60,69,36,36,51,36))}
-
+  #there are a few years/locations where counts were done differently
+  #tusket Vaughan 2014
+  #normal strata, but before 5am and after 9pm not counted because no lights or something
+  #this means strata 1 and 6 not counted, but in data strata are labeled 1:4.
+  #the n.periods here have been verified as correct
+  if(n.strata == 4 & site == 2){
+    min5.periods <- data.frame(
+      strata = c(1,2,3,4),
+      n.periods=c(69,36,36,51)
+    )
+  }
+  
+  #Gaspereau River White Rock 2013
+  #also only strata 2-4, no lights on at night
+  if(n.strata == 3 & site == 3){
+    min5.periods <- data.frame(
+      strata = c(2,3,4),
+      n.periods=c(72,48,48)
+    )
+  }
   #merge and order by strata, after all missing counts have been filled in
   summary.data<-merge(junk2,min5.periods,by="strata") 
   
@@ -202,15 +218,14 @@ twospecies.river.escapement<-function(count.data,
   alldays=merge(alldays,strata.n,all.x = T)
   names(alldays)=c("dayofyear","strata","n.counts")
   # Check for any NAs or counts less than 2:
-  table(alldays$n.counts)
-  length(alldays$n.counts[is.na(alldays$n.counts)|alldays$n.counts<=1])
-  
   if(length(alldays$n.counts[is.na(alldays$n.counts)|alldays$n.counts<=1])>0){
     cat("Missing Strata:","\n")
     print(alldays[alldays$n.counts<2 | is.na(alldays$n.counts),])
+    #find days where there are no counts
+    missingdoy<-setdiff(alldays$dayofyear[is.na(alldays$n.counts)],alldays$dayofyear[!is.na(alldays$n.counts)])
     # fill in missing mean count, n.counts, sample.var, and sd for
     # missing strata.
-    summary.data=missingstrata(summary.data,start.end)
+    summary.data=missingstrata(summary.data,start.end,missingdoy)
     ##need to remerge with min5.periods to fill in the n.periods vector for
     ##any added rows. remove the n.periods column as a hacky workaround
     ##to prevent column duplication

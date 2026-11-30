@@ -9,34 +9,67 @@ channel=dbConnect(DBI::dbDriver("Oracle"), oracle.username.GASP, oracle.password
 library(lubridate)
 ####Count data####
 #2014
-
-vdcount14<-onespecies.river.escapement(fixtime=F,
+#no data gaps, no need for interpolation
+pp14<-split_species(2014,2,channel)
+vdcount14<-twospecies.river.escapement(fixtime=F,
                                        downstream.migration = F,
                                        database = T,
                                        year=2014,
                                        site=2,
-                                       channel=channel)
-vdcount14$year<-2014
-
+                                       channel=channel,
+                                       species.split=pp14)
+awcount14<-vdcount14[[1]]
+awcount14$year<-2014
+awcount14$date<-make_date(awcount14$year,awcount14$mon,awcount14$day)
+awcount14$clow<-ifelse(is.na(awcount14$clow),0,awcount14$clow) #set NAs to 0s in CLs
+awcount14$chigh<-ifelse(is.na(awcount14$chigh),0,awcount14$chigh) #set NAs to 0s in CLs
+bbcount14<-vdcount14[[2]]
+bbcount14$year<-2014
 #2015
-#need to get the two species going for this
-vdcount15<-onespecies.river.escapement(fixtime=F,
-                                               downstream.migration = F,
-                                               database = T,
-                                               year=2015,
-                                               site=2,
-                                               channel=channel)
-vdcount15$year<-2015
+#missing samplnig data on June 11-13, need to fill in
+pp15<-split_species(2015,2,channel)
+pp15$doy<-yday(pp15$date)
+#need to make the dataframe longer, one row for every observed fish
+templist<-list()
+for(i in 1:nrow(pp15))
+{
+  templist[[i]]<-data.frame(doy=rep(pp15$doy[i],pp15$total_fish[i]),
+                            sp=c(rep(0,pp15$A[i]),rep(1,pp15$BB[i]))
+  )          
+}
+pp15long<-do.call("rbind",templist)
 
-onespecies.river.escapement(fixtime=F,
-                            downstream.migration = F,
-                            database = T,
-                            year=2023,
-                            site=3,
-                            channel=channel)
+glmfit <- glm(sp ~ doy, data = pp15long, family = "binomial")
 
+#expand df for all days
+doy.df<-data.frame(doy=min(pp15$doy):max(pp15$doy),all=rep(1,length(min(pp15$doy):max(pp15$doy))))
+pp15<-merge(pp15,doy.df,all.y=T,by="doy")
+
+#get predictions
+ginv <- glmfit$family$linkinv
+pp15$pred.prop<-ginv(predict(glmfit,newdata=doy.df,type="link"))
+
+#apply the predictions to the gaps
+pp15$BBprop<-ifelse(is.na(pp15$BBprop),pp15$pred.prop,pp15$BBprop)
+
+#fill in the date and day and mon cols for merging
+pp15$date<-as.Date(pp15$doy-1,format="%j",origin="1.1.2023") #-1 on doy as R indexes to 0
+pp15$day<-day(pp15$date)
+pp15$mon<-month(pp15$date)
+
+vdcount15<-twospecies.river.escapement(fixtime=F,
+                                       downstream.migration = F,
+                                       database = T,
+                                       year=2015,
+                                       site=2,
+                                       channel=channel,
+                                       species.split=pp15)
+awcount15<-vdcount15[[1]]
+awcount15$year<-2015
+bbcount15<-vdcount15[[2]]
+bbcount15$year<-2015
 #2018
-#no sppecies ID, total count
+#no species ID, total count
 vdcount18<-onespecies.river.escapement(fixtime=F,
                                        downstream.migration = F,
                                        database = T,
@@ -374,6 +407,16 @@ vdcount26$chigh<-ifelse(is.na(vdcount26$chigh),0,vdcount26$chigh) #set NAs to 0s
 ####Bio data####
 #alewife
 #need to do missing days and merge days here since it is so arbitrary
+awbiodata14<-get.bio.data(year = 2014, siteID = 2, sppID = 3501, channel = channel)
+missingdays<-missing.days(awbiodata14) #no missing days!
+mergedays<-NA
+awbiodata14<-weighting.biodata(awbiodata14,awcount14,missingdays,mergedays,method="daily")
+
+awbiodata15<-get.bio.data(year = 2015, siteID = 2, sppID = 3501, channel = channel)
+missingdays<-missing.days(awbiodata15) #missing June 11-13
+mergedays<-missingdays-c(1,-2,-1)#change the missing day to the next closest day with samples
+awbiodata15<-weighting.biodata(awbiodata15,awcount15,missingdays,mergedays,method="daily")
+
 awbiodata19<-get.bio.data(year = 2019, siteID = 2, sppID = 3501, channel = channel)
 missingdays<-missing.days(awbiodata19)
 mergedays<-missingdays-c(1,-1,1,-1,1,1,1,1,-1)#change the missing day to the next closest day with samples
@@ -398,12 +441,22 @@ awbiodata25<-get.bio.data(year = 2025, siteID = 2, sppID = 3501, channel = chann
 #no sampling on weekends at all so we'll use weekly weightings
 awbiodata25<-weighting.biodata(awbiodata25,awcount25,missingdays,mergedays,method="weekly")
 
-awbiodata19$dayofyear<-awbiodata21$dayofyear<-awbiodata22$dayofyear<-NULL
+awbiodata14$dayofyear<-awbiodata15$dayofyear<-awbiodata19$dayofyear<-awbiodata21$dayofyear<-awbiodata22$dayofyear<-NULL
 awbiodata24$weekofyear<-awbiodata25$weekofyear<-NULL
-awbiodata<-rbind(awbiodata19,awbiodata21,awbiodata22,awbiodata24,awbiodata25)
-rm(list = c("awbiodata19","awbiodata21","awbiodata22","awbiodata24","awbiodata25"))
+awbiodata<-rbind(awbiodata14,awbiodata15,awbiodata19,awbiodata21,awbiodata22,awbiodata24,awbiodata25)
+rm(list = c("awbiodata14","awbiodata15","awbiodata19","awbiodata21","awbiodata22","awbiodata24","awbiodata25"))
 
 #bluebacks
+bbbiodata14<-get.bio.data(year = 2014, siteID = 2, sppID = 3502, channel = channel)
+missingdays<-missing.days(bbbiodata14) #no missing days!
+mergedays<-NA
+bbbiodata14<-weighting.biodata(bbbiodata14,bbcount14,missingdays,mergedays,method="daily")
+
+bbbiodata15<-get.bio.data(year = 2015, siteID = 2, sppID = 3502, channel = channel)
+missingdays<-missing.days(bbbiodata15) #missing June 11-13
+mergedays<-missingdays-c(1,-2,-1)#change the missing day to the next closest day with samples
+bbbiodata15<-weighting.biodata(bbbiodata15,bbcount15,missingdays,mergedays,method="daily")
+
 bbbiodata19<-get.bio.data(year = 2019, siteID = 2, sppID = 3502, channel = channel)
 missingdays<-missing.days(bbbiodata19)
 #missing days are the same as awbiodata19, no sampling done on those days in 2019
@@ -429,13 +482,15 @@ bbbiodata25<-get.bio.data(year = 2025, siteID = 2, sppID = 3502, channel = chann
 #no sampling on weekends at all so we'll use weekly weightings
 bbbiodata25<-weighting.biodata(bbbiodata25,bbcount25,missingdays=NULL,mergedays=NULL,method="weekly")
 
-bbbiodata19$dayofyear<-bbbiodata21$dayofyear<-bbbiodata22$dayofyear<-NULL
+bbbiodata14$dayofyear<-bbbiodata15$dayofyear<-bbbiodata19$dayofyear<-bbbiodata21$dayofyear<-bbbiodata22$dayofyear<-NULL
 bbbiodata24$weekofyear<-bbbiodata25$weekofyear<-NULL
-bbbiodata<-rbind(bbbiodata19,bbbiodata21,bbbiodata22,bbbiodata24,bbbiodata25)
-rm(list = c("bbbiodata19","bbbiodata21","bbbiodata22","bbbiodata24","bbbiodata25"))
+bbbiodata<-rbind(bbbiodata14,bbbiodata15,bbbiodata19,bbbiodata21,bbbiodata22,bbbiodata24,bbbiodata25)
+rm(list = c("bbbiodata14","bbbiodata15","bbbiodata19","bbbiodata21","bbbiodata22","bbbiodata24","bbbiodata25"))
 
 ####Age data####
 #alewife
+agedata14<-get.age.data(year = 2014, siteID = 2, sppID = 3501, AgeStructure = T, channel = channel)
+agedata15<-get.age.data(year = 2015, siteID = 2, sppID = 3501, AgeStructure = T, channel = channel)
 agedata19<-get.age.data(year = 2019, siteID = 2, sppID = 3501, AgeStructure = T, channel = channel)
 agedata21<-get.age.data(year = 2021, siteID = 2, sppID = 3501, AgeStructure = T, channel = channel)
 agedata22<-get.age.data(year = 2022, siteID = 2, sppID = 3501, AgeStructure = T, channel = channel)
@@ -443,14 +498,14 @@ agedata22$CURRENT_AGE[agedata22$CURRENT_AGE==2]<-3
 agedata22$AGE_AT_FIRST_SPAWN[agedata22$AGE_AT_FIRST_SPAWN==2]<-3
 agedata24<-get.age.data(year = 2024, siteID = 2, sppID = 3501, AgeStructure = T, channel = channel)
 agedata25<-get.age.data(year = 2025, siteID = 2, sppID = 3501, AgeStructure = T, channel = channel)
-agedata<-rbind(agedata19,agedata21,agedata22,agedata24,agedata25)
-rm(list = c("agedata19","agedata21","agedata22","agedata24","agedata25"))
+agedata<-rbind(agedata14,agedata15,agedata19,agedata21,agedata22,agedata24,agedata25)
+rm(list = c("agedata14","agedata15","agedata19","agedata21","agedata22","agedata24","agedata25"))
 
 #blueback
 #no point in showing blueback age data not enough
 
 #cleanup
 rm(list=c("a1","b1","doy.df","glmfit","ph23.count.data","phcount22","phcount23","phcount24",
-          "pp19","pp21","pp22","pp23","pp23long","pp24","pp24long","pp25","summary_data_check",
-          "templist","vdcount19","vdcount21","vdcount22","vdcount23","vdcount24","vdcount25",
+          "pp14","pp15","pp15long","pp19","pp21","pp22","pp23","pp23long","pp24","pp24long","pp25","summary_data_check",
+          "templist","vdcount14","vdcount15","vdcount19","vdcount21","vdcount22","vdcount23","vdcount24","vdcount25",
           "i","mergedays","missingdays","possiblephcount"))
