@@ -151,7 +151,7 @@ onespecies.river.escapement <- function(
       n.counts = strata.n$x
       )
     
-    assign("summary_data_check", summary.data, envir = .GlobalEnv)
+    # assign("summary_data_check", summary.data, envir = .GlobalEnv) # for trouble shooting
     # --- UNCOUNTABLE TIME UNITS AND EXTRAPOLATION ---
     
     # Check for missing strata
@@ -172,23 +172,18 @@ onespecies.river.escapement <- function(
     names(alldays) = c("dayofyear", "strata", "n.counts")
     
     # Check for any NAs or counts less than 2:
-    table(alldays$n.counts)
-    length(alldays$n.counts[is.na(alldays$n.counts) | alldays$n.counts <= 1])
-    
     if(length(alldays$n.counts[is.na(alldays$n.counts) | alldays$n.counts <= 1]) > 0 ){
       cat("Missing Strata:", "\n")
       print(alldays[alldays$n.counts <2 | is.na(alldays$n.counts), ])
-      
+      #find days where there are no counts
+      missingdoy<-setdiff(alldays$dayofyear[is.na(alldays$n.counts)],alldays$dayofyear[!is.na(alldays$n.counts)])
       # fill in missing mean count, n.counts, sample.var, and sd for missing strata.
       summary.data <- left_join(alldays, summary.data, by = c("strata", "dayofyear"))
       summary.data <- select(summary.data, dayofyear, strata, mean, sd, se, sample.var, n.counts = n.counts.x)
-      summary.data = missingstrata(summary.data, start.end) #removed n.strata
+      summary.data = missingstrata(summary.data, start.end, missingdoy)
     }
     
     # Add column containing total number of time units per strata per day
-   
-    #if(!(length(n.strata)==5|length(n.strata==6))){
-    # stop("Number of Strata must be 5 or 6") }
     
     if(length(n.strata) == 5){
       min5.periods <- data.frame(
@@ -204,9 +199,23 @@ onespecies.river.escapement <- function(
       )
     }
     
-    if(length(n.strata) < 5){
+    #there are a few years/locations where counts were done differently
+    #tusket Vaughan 2014
+    #normal strata, but before 5am and after 9pm not counted because no lights or something
+    #this means strata 1 and 6 not counted, but in data strata are labeled 1:4.
+    #the n.periods here have been verified as correct
+    if(length(n.strata) == 4 & site == 2){
       min5.periods <- data.frame(
-        strata = n.strata,
+        strata = c(1,2,3,4),
+        n.periods=c(69,36,36,51)
+      )
+    }
+    
+    #Gaspereau River White Rock 2013
+    #also only strata 2-4, no lights on at night
+    if(length(n.strata) == 3 & site == 3){
+      min5.periods <- data.frame(
+        strata = c(2,3,4),
         n.periods=c(72,48,48)
       )
     }
