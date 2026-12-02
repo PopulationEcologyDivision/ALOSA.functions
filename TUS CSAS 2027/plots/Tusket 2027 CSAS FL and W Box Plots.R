@@ -1,6 +1,7 @@
 ##Tusket FL and Weight box plots
 
 library(tidyverse)
+#source("~/git/ALOSA.functions/TUS CSAS 2027/tus27 data setup.R")
 # ==============================
 ##### ALEWIFE
 # ==============================
@@ -66,7 +67,7 @@ aw_fl_w <- ggplot(
   ) +
   scale_fill_manual(
     values = c(
-      "Male" = "orchid",
+      "Male" = "gold2",
       "Female" = "forestgreen"
     )
   ) +
@@ -155,7 +156,7 @@ bb_fl_w <- ggplot(
   ) +
   scale_fill_manual(
     values = c(
-      "Male" = "orchid",
+      "Male" = "gold2",
       "Female" = "forestgreen"
     )
   ) +

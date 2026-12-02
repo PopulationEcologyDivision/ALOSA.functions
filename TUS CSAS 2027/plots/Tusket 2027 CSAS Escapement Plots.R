@@ -4,7 +4,7 @@ library(patchwork)
 source("~/git/ALOSA.functions/TUS CSAS 2027/tus27 data setup.R")
 setwd("~/git/ALOSA.functions/TUS CSAS 2027/plots")
 
-years <- c(19, 21, 22, 23, 24, 25)
+years <- c(14, 15, 19, 21, 22, 23, 24, 25)
 
 # ==========================================
 # GLOBAL X-AXIS LIMITS
@@ -268,7 +268,7 @@ for (yr in years) {
     )
   
   ggsave(
-    filename = paste0("River_Herring_", 2000 + yr, ".png"),
+    filename = paste0("Alosa_", 2000 + yr, ".png"),
     plot = final_plot,
     width = 10,
     height = 10,
@@ -344,7 +344,7 @@ p26 <- ggplot(vd, aes(dayofyear, total)) +
   )
 
 ggsave(
-  filename = "Alosa_2026.png",
+  filename = "Alosa_2026_single_species.png",
   plot = p26,
   width = 10,
   height = 5,
