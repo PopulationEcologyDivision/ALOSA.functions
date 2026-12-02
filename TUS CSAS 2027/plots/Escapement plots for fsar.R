@@ -54,7 +54,7 @@ plot_dir <- path.expand("~/git/ALOSA.functions/TUS CSAS 2027/plots")
 dir.create(plot_dir, recursive = TRUE, showWarnings = FALSE)
 
 png(
-  filename = file.path(plot_dir, "Annual_total_fish_counted.png"),
+  filename = file.path(plot_dir, "Annual_alewife_number_escapement.png"),
   width = 8,
   height = 5,
   units = "in",
@@ -116,8 +116,8 @@ axis(side = 1,
      labels = 2014:2025,
      padj = -0.5)
 axis(side = 2, las = 1, hadj = 0.9)
-mtext(side = 1, "Year", line = 2.5, cex = 0.75)
-mtext(side = 2, "Number of Fish", line = 4.5, cex = 1.25)
+mtext(side = 1, "Year", line = 2.5, cex = 1)
+mtext(side = 2, "Number of Fish", line = 4.5, cex = 1)
 box()
 
 if (nrow(annual_fish_count_2019) > 0) {
@@ -188,7 +188,7 @@ annual_bb_count <- annual_bb_count %>%
 print(annual_bb_count)
 
 png(
-  filename = file.path(plot_dir, "Annual_blueback_fish_counted.png"),
+  filename = file.path(plot_dir, "Annual_blueback_number_escapement.png"),
   width = 8,
   height = 5,
   units = "in",
@@ -246,8 +246,8 @@ axis(side = 1,
      labels = 2014:2025,
      padj = -0.5)
 axis(side = 2, las = 1, hadj = 0.9)
-mtext(side = 1, "Year", line = 2.5, cex = 0.75)
-mtext(side = 2, "Number of Fish", line = 4.5, cex = 1.25)
+mtext(side = 1, "Year", line = 2.5, cex = 1)
+mtext(side = 2, "Number of Fish", line = 4.5, cex = 1)
 box()
 
 if (nrow(annual_bb_count_2019) > 0) {
