@@ -1,0 +1,81 @@
+---
+title: "Tusket 2027 Length and Weight Summary"
+output:
+  word_document:
+    reference_docx: null
+---
+
+```{r setup, include=FALSE}
+library(dplyr)
+library(knitr)
+library(flextable)
+
+summary_dir <- path.expand("~/git/ALOSA.functions/TUS CSAS 2027")
+
+alewife_file <- file.path(summary_dir, "Tusket_alewife_length_weight_summary.csv")
+blueback_file <- file.path(summary_dir, "Tusket_blueback_length_weight_summary.csv")
+
+if (!exists("awbiodata") || !exists("bbbiodata")) {
+  source(file.path(summary_dir, "tus27 data setup.R"))
+}
+
+source(file.path(summary_dir, "Tusket 2027 CSAS length and weight tables.R"))
+
+alewife_length_weight_summary <- read.csv(alewife_file, stringsAsFactors = FALSE)
+blueback_length_weight_summary <- read.csv(blueback_file, stringsAsFactors = FALSE)
+
+summary_columns <- c(
+  "Year", "Sex", "n", "Length_n", "Length_mean_cm", "Length_var_cm2",
+  "Length_min_cm", "Length_max_cm", "Weight_n", "Weight_mean_g",
+  "Weight_var_g2", "Weight_min_g", "Weight_max_g"
+)
+
+format_summary_table <- function(summary_data) {
+  summary_data[, summary_columns] %>%
+    mutate(
+      Year = as.character(Year),
+      Sex = ifelse(Sex == "Male", "M", "F")
+    ) %>%
+    rename(
+      `L n` = Length_n,
+      `L mean cm` = Length_mean_cm,
+      `L var cm2` = Length_var_cm2,
+      `L min cm` = Length_min_cm,
+      `L max cm` = Length_max_cm,
+      `W n` = Weight_n,
+      `W mean g` = Weight_mean_g,
+      `W var g2` = Weight_var_g2,
+      `W min g` = Weight_min_g,
+      `W max g` = Weight_max_g
+    )
+}
+
+alewife_table <- format_summary_table(alewife_length_weight_summary)
+blueback_table <- format_summary_table(blueback_length_weight_summary)
+```
+
+# Alewife
+
+```{r alewife-table, echo=FALSE}
+flextable(
+  alewife_table
+) %>%
+  set_caption("Alewife length and weight summary by year and sex") %>%
+  colformat_double(j = 3:ncol(alewife_table), digits = 2) %>%
+  merge_v(j = "Year") %>%
+  align(align = "center", part = "all") %>%
+  autofit()
+```
+
+# Blueback Herring
+
+```{r blueback-table, echo=FALSE}
+flextable(
+  blueback_table
+) %>%
+  set_caption("Blueback Herring length and weight summary by year and sex") %>%
+  colformat_double(j = 3:ncol(blueback_table), digits = 2) %>%
+  merge_v(j = "Year") %>%
+  align(align = "center", part = "all") %>%
+  autofit()
+```

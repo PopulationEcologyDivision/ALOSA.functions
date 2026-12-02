@@ -1,0 +1,82 @@
+---
+title: "Tusket Missing and Replacement Day Summary"
+output:
+  word_document: default
+---
+
+```{r setup, include=FALSE}
+library(dplyr)
+library(knitr)
+library(flextable)
+
+output_dir <- path.expand("~/git/ALOSA.functions/TUS CSAS 2027")
+
+count_file <- file.path(output_dir, "Tusket_missing_count_days.csv")
+biodata_file <- file.path(output_dir, "Tusket_biodata_coverage.csv")
+
+if (!file.exists(count_file) || !file.exists(biodata_file)) {
+  source(file.path(output_dir, "Accounting for missing days.R"))
+}
+
+missing_count_table <- read.csv(count_file, stringsAsFactors = FALSE)
+
+missing_count_table <- missing_count_table %>%
+  mutate(Missing_date = as.Date(Missing_date)) %>%
+  filter(!is.na(Missing_date)) %>%
+  mutate(
+    Year = format(Missing_date, "%Y"),
+    Month = format(Missing_date, "%B"),
+    Day = as.integer(format(Missing_date, "%d"))
+  ) %>%
+  arrange(Year, match(Month, month.name), Day) %>%
+  group_by(Year, Month) %>%
+  summarise(Days = paste(sort(unique(Day)), collapse = ", "), .groups = "drop")
+
+biodata_coverage_table <- read.csv(biodata_file, stringsAsFactors = FALSE)
+
+if (nrow(biodata_coverage_table) > 0) {
+  biodata_coverage_table <- biodata_coverage_table %>%
+    mutate(
+      Missing_date = as.character(as.Date(Missing_date)),
+      Replacement_date = ifelse(
+        is.na(Replacement_date),
+        "",
+        as.character(as.Date(Replacement_date))
+      ),
+      Missing_from = case_when(
+        Missing_from == "biodata" ~ "Biological data",
+        Missing_from == "bio_without_counts" ~ "No corresponding counts",
+        TRUE ~ Missing_from
+      )
+    )
+}
+```
+
+# Missing Count Days
+
+```{r count-table, echo=FALSE}
+if (nrow(missing_count_table) == 0) {
+  cat("No missing count days were identified.\n")
+} else {
+  flextable(missing_count_table) %>%
+    set_caption("Days with no count record") %>%
+    merge_v(j = c("Year", "Month")) %>%
+    align(align = "center", part = "all") %>%
+    autofit()
+}
+```
+
+# Biodata Coverage
+
+```{r biodata-table, echo=FALSE}
+if (nrow(biodata_coverage_table) == 0) {
+  cat("No biodata coverage issues were identified.\n")
+} else {
+  kable(
+    biodata_coverage_table,
+    format = "pandoc",
+    caption = "Biodata missing days and replacement days",
+    col.names = c("Missing Date", "Replacement Date", "Missing From")
+  )
+}
+```
