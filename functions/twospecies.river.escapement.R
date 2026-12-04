@@ -108,6 +108,14 @@ twospecies.river.escapement<-function(count.data,
     if(sp==2){
       data=blueback.count.data}
     
+    if(sp == 1){
+      species_name <- "Alewife"
+    }
+    
+    if(sp == 2){
+      species_name <- "Blueback Herring"
+    }
+    
   data$total=data$count.upstream-data$count.downstream
   #date conversion amalgamates month and year columns into one format
   
@@ -285,6 +293,18 @@ twospecies.river.escapement<-function(count.data,
   print("CI around escapement estimate:")
   print(esc.est+c(-crit,crit)*sqrt(esc.var)) 
   
+  cat(
+    "Year:",unique(data$year),
+    "-",
+    species_name,
+    ": Escapement =",
+    round(esc.est),
+    ", CI =",
+    round(esc.est - crit * sqrt(esc.var),2),
+    "-",
+    round(esc.est + crit * sqrt(esc.var),2),
+    "\n"
+  )
   # DAILY VARIANCE AND STANDARD DEVIATION (1WS) 
   
   # 1C: Daily Variance 

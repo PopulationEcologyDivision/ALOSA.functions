@@ -1,0 +1,145 @@
+---
+title: "Lagged Escapement Comparisons"
+output:
+  word_document: default
+---
+
+```{r setup, include=FALSE}
+library(dplyr)
+library(tidyr)
+library(flextable)
+
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE
+)
+
+blueback_boot_results <- readRDS(
+  "~/git/ALOSA.functions/TUS CSAS 2027/blueback_boot_results.rds"
+)
+```
+
+# Alewife
+
+Each cell contains:
+
+- Catch estimate (fish)
+- Catch 95% CI
+- Exploitation estimate
+- Exploitation 95% CI
+
+```{r}
+alewife_table <- blueback_boot_results %>%
+  mutate(
+    Lag = paste0(Lag, " d"),
+    YEAR = as.character(YEAR),
+
+    Value = paste0(
+      format(
+        round(Alewife_catch_fish, 0),
+        big.mark = ",",
+        scientific = FALSE,
+        trim = TRUE
+      ),
+      "\n(",
+      format(
+        round(Alewife_catch_low, 0),
+        big.mark = ",",
+        scientific = FALSE,
+        trim = TRUE
+      ),
+      "-",
+      format(
+        round(Alewife_catch_high, 0),
+        big.mark = ",",
+        scientific = FALSE,
+        trim = TRUE
+      ),
+      ")",
+      "\n\n",
+      sprintf("%.2f", Alewife_exploitation_rate),
+      "\n(",
+      sprintf("%.2f", Alewife_exploitation_low),
+      "-",
+      sprintf("%.2f", Alewife_exploitation_high),
+      ")"
+    )
+  ) %>%
+  select(
+    YEAR,
+    Lag,
+    Value
+  ) %>%
+  pivot_wider(
+    names_from = Lag,
+    values_from = Value
+  ) %>%
+  arrange(YEAR)
+
+flextable(alewife_table) %>%
+  theme_booktabs() %>%
+  autofit()
+```
+
+# Blueback
+
+Each cell contains:
+
+- Catch estimate (fish)
+- Catch 95% CI
+- Exploitation estimate
+- Exploitation 95% CI
+
+```{r}
+blueback_table <- blueback_boot_results %>%
+  mutate(
+    Lag = paste0(Lag, " d"),
+    YEAR = as.character(YEAR),
+
+    Value = paste0(
+      format(
+        round(Blueback_catch_fish, 0),
+        big.mark = ",",
+        scientific = FALSE,
+        trim = TRUE
+      ),
+      "\n(",
+      format(
+        round(Blueback_catch_low, 0),
+        big.mark = ",",
+        scientific = FALSE,
+        trim = TRUE
+      ),
+      "-",
+      format(
+        round(Blueback_catch_high, 0),
+        big.mark = ",",
+        scientific = FALSE,
+        trim = TRUE
+      ),
+      ")",
+      "\n\n",
+      sprintf("%.2f", Blueback_exploitation_rate),
+      "\n(",
+      sprintf("%.2f", Blueback_exploitation_low),
+      "-",
+      sprintf("%.2f", Blueback_exploitation_high),
+      ")"
+    )
+  ) %>%
+  select(
+    YEAR,
+    Lag,
+    Value
+  ) %>%
+  pivot_wider(
+    names_from = Lag,
+    values_from = Value
+  ) %>%
+  arrange(YEAR)
+
+flextable(blueback_table) %>%
+  theme_booktabs() %>%
+  autofit()
+```

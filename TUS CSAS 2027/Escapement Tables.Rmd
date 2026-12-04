@@ -1,0 +1,155 @@
+---
+title: "Annual Escapement Summary"
+output:
+  word_document: default
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE
+)
+
+library(dplyr)
+library(tidyr)
+library(flextable)
+library(officer)
+```
+
+# Annual Escapement Summary
+
+```{r table}
+
+escapement_summary <- read.csv(
+  "C:/Users/naug/Documents/git/ALOSA.functions/TUS CSAS 2027/Tusket_annual_escapement_summary.csv"
+)
+
+escapement_summary <- escapement_summary %>%
+  mutate(
+    Estimate = format(
+      round(Escapement, 0),
+      big.mark = ",",
+      trim = TRUE
+    ),
+    CI = paste0(
+      "(",
+      format(
+        round(Lower_CI, 2),
+        nsmall = 2,
+        big.mark = ",",
+        trim = TRUE
+      ),
+      " - ",
+      format(
+        round(Upper_CI, 2),
+        nsmall = 2,
+        big.mark = ",",
+        trim = TRUE
+      ),
+      ")"
+    )
+  )
+
+estimate_wide <- escapement_summary %>%
+  select(Year, Species, Estimate) %>%
+  pivot_wider(
+    names_from = Species,
+    values_from = Estimate
+  )
+
+ci_wide <- escapement_summary %>%
+  select(Year, Species, CI) %>%
+  pivot_wider(
+    names_from = Species,
+    values_from = CI
+  )
+
+wide_table <- estimate_wide %>%
+  rename_with(~paste0(.x, "_estimate"), -Year) %>%
+  left_join(
+    ci_wide %>%
+      rename_with(~paste0(.x, "_ci"), -Year),
+    by = "Year"
+  ) %>%
+  arrange(Year)
+
+species_cols <- c(
+  "Alewife",
+  "Blueback Herring",
+  "Gaspereau"
+)
+
+display_table <- data.frame(
+  Year = as.character(wide_table$Year),
+  Alewife = "",
+  `Blueback Herring` = "",
+  Gaspereau = "",
+  check.names = FALSE
+)
+
+ft <- flextable(display_table)
+
+for(sp in species_cols){
+
+  est_col <- paste0(sp, "_estimate")
+  ci_col  <- paste0(sp, "_ci")
+
+  rows_with_values <- which(
+    !is.na(wide_table[[est_col]])
+  )
+
+  rows_without_values <- which(
+    is.na(wide_table[[est_col]])
+  )
+
+  if(length(rows_with_values) > 0){
+
+    ft <- compose(
+      ft,
+      i = rows_with_values,
+      j = sp,
+      value = as_paragraph(
+        as_chunk(
+          wide_table[[est_col]][rows_with_values],
+          props = fp_text(bold = TRUE)
+        ),
+        " ",
+        as_chunk(
+          wide_table[[ci_col]][rows_with_values]
+        )
+      )
+    )
+
+  }
+
+  if(length(rows_without_values) > 0){
+
+    ft <- compose(
+      ft,
+      i = rows_without_values,
+      j = sp,
+      value = as_paragraph("--")
+    )
+
+  }
+}
+
+ft <- theme_booktabs(ft)
+
+ft <- bold(
+  ft,
+  part = "header"
+)
+
+ft <- align(
+  ft,
+  align = "center",
+  part = "all"
+)
+
+ft <- autofit(ft)
+
+ft
+
+```

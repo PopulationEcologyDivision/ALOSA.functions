@@ -366,6 +366,14 @@ onespecies.river.escapement <- function(
         "fish"
         )
       )
+    cat(
+      "Year:",unique(count.data$year),
+      ": Escapement =", round(esc.est),
+      ", CI =", round(esc.est - crit * sqrt(esc.var),2),
+      "-",
+      round(esc.est + crit * sqrt(esc.var)),
+      "\n"
+    )
     
     daily.summary$total <- round(daily.summary$total, digits = 1)
     return(daily.summary)
