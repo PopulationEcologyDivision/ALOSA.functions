@@ -122,7 +122,7 @@ bbcount21$chigh<-ifelse(is.na(bbcount21$chigh),0,bbcount21$chigh) #set NAs to 0s
 # we have counts at powerhouse now
 pp22<-split_species(2022,2,channel)
 vdcount22<-twospecies.river.escapement(fixtime=T,
-                                     downstream.migration = F,#for one of these, we implemented downstream migration because counts at vaughan were messing it up. figuer out where it needs to be
+                                     downstream.migration = F,
                                      database = T,
                                      year=2022,
                                      site=2,
@@ -191,7 +191,7 @@ pp23$day<-day(pp23$date)
 pp23$mon<-month(pp23$date)
 
 vdcount23<-twospecies.river.escapement(fixtime=T,
-                                       downstream.migration = F,#for one of these, we implemented downstream migration because counts at vaughan were messing it up. figuer out where it needs to be
+                                       downstream.migration = T,#Downstream migration correction is applied due to the apparent net downstream movement occurring between May 25 and June 3rd at night time.
                                        database = T,
                                        year=2023,
                                        site=2,
@@ -217,7 +217,7 @@ ph23.count.data$date<-NULL #remove col so it won't throw an error in the escapem
 
 phcount23<-twospecies.river.escapement(ph23.count.data,
                                        fixtime=T,
-                                       downstream.migration = F,#for one of these, we implemented downstream migration because counts at vaughan were messing it up. figuer out where it needs to be
+                                       downstream.migration = F,
                                        database = F, #see note above
                                        year=2023,
                                        site=14,
@@ -304,7 +304,7 @@ pp24$day<-day(pp24$date)
 pp24$mon<-month(pp24$date)
 
 vdcount24<-twospecies.river.escapement(fixtime=T,
-                                       downstream.migration = F,#for one of these, we implemented downstream migration because counts at vaughan were messing it up. figuer out where it needs to be
+                                       downstream.migration = F,
                                        database = T,
                                        year=2024,
                                        site=2,
@@ -312,8 +312,8 @@ vdcount24<-twospecies.river.escapement(fixtime=T,
                                        species.split=pp24)
 
 phcount24<-twospecies.river.escapement(fixtime=T,
-                                       downstream.migration = F,#for one of these, we implemented downstream migration because counts at vaughan were messing it up. figuer out where it needs to be
-                                       database = T, #see note above
+                                       downstream.migration = F,
+                                       database = T,
                                        year=2024,
                                        site=14,
                                        channel=channel,
@@ -368,14 +368,12 @@ bbcount24$chigh<-ifelse(is.na(bbcount24$chigh),0,bbcount24$chigh) #set NAs to 0s
 pp25<-split_species(2025,2,channel) #this gives us our starting data for fitting a model to BBH proportions
 
 vdcount25<-twospecies.river.escapement(fixtime=T,
-                                       downstream.migration = F,#for one of these, we implemented downstream migration because counts at vaughan were messing it up. figuer out where it needs to be
+                                       downstream.migration = F,
                                        database = T,
                                        year=2025,
                                        site=2,
                                        channel=channel,
                                        species.split=pp25)
-
-
 
 #alewife
 awcount25<-vdcount25[[1]]
@@ -394,7 +392,7 @@ bbcount25$chigh<-ifelse(is.na(bbcount25$chigh),0,bbcount25$chigh) #set NAs to 0s
 # counts at VD only PH sucked
 #no species ID info
 vdcount26<-onespecies.river.escapement(fixtime=T,
-                                       downstream.migration = F,#for one of these, we implemented downstream migration because counts at vaughan were messing it up. figuer out where it needs to be
+                                       downstream.migration = F,
                                        database = T,
                                        year=2026,
                                        site=2,

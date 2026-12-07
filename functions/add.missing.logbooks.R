@@ -4,8 +4,8 @@
 
 
 add.missing.logbooks <- function(year,
-                                 catch = get("catch", .GlobalEnv),
-                                 missing.entries = get("missing.entries", .GlobalEnv)) {
+                                 catch,
+                                 missing.entries) {
   
   # Standardize key fields
   catch$LICENCE_ID <- as.character(catch$LICENCE_ID)
