@@ -48,6 +48,24 @@ annual_fish_count <- annual_fish_count %>%
   arrange(Year) %>%
   mutate(Segment = cumsum(c(1, diff(Year) != 1)))
 
+#change to thousands of fish
+annual_fish_count <- annual_fish_count %>%
+  mutate(
+    Total_k = Total / 1000,
+    Low_k   = Low / 1000,
+    High_k  = High / 1000
+  )
+
+annual_fish_count_2019 <- annual_fish_count_2019 %>%
+  mutate(
+    Total_k = Total / 1000,
+    Low_k   = Low / 1000,
+    High_k  = High / 1000
+  )
+
+USR_k <- 3098547 / 1000
+LRP_k <- 2086068 / 1000
+
 print(annual_fish_count)
 
 plot_dir <- path.expand("~/git/ALOSA.functions/TUS CSAS 2027/plots")
@@ -63,9 +81,9 @@ png(
 
 par(mar = c(4, 7, 2, 2), cex = 1)
 
-yl <- c(0, max(c(annual_fish_count$High,
-                 annual_fish_count_2019$High,
-                 3098547), na.rm = TRUE) * 1.25)
+yl <- c(0, max(c(annual_fish_count$High_k,
+                 annual_fish_count_2019$High_k,
+                 USR_k), na.rm = TRUE) * 1.25)
 
 plot(
   Total ~ Year,
@@ -83,21 +101,21 @@ for (segment_id in unique(annual_fish_count$Segment)) {
 
   polygon(
     x = c(segment_data$Year, rev(segment_data$Year)),
-    y = c(segment_data$Low, rev(segment_data$High)),
+    y = c(segment_data$Low_k, rev(segment_data$High_k)),
     col = grey(0.82),
     border = NA
   )
 
   lines(
-    Total ~ Year,
+    Total_k ~ Year,
     data = segment_data,
     type = "l",
     lwd = 2
   )
 }
 
-abline(h = 3098547, lty = 2, lwd = 2, col = "green3")
-abline(h = 2086068, lty = 2, lwd = 2, col = "red")
+abline(h = USR_k, lty = 2, lwd = 2, col = "green3")
+abline(h = LRP_k, lty = 2, lwd = 2, col = "red")
 
 legend(
   "topleft",
@@ -117,27 +135,27 @@ axis(side = 1,
      padj = -0.5)
 axis(side = 2, las = 1, hadj = 0.9)
 mtext(side = 1, "Year", line = 2.5, cex = 1)
-mtext(side = 2, "Number of Fish", line = 4.5, cex = 1)
+mtext(side = 2, "Thousands of Fish", line = 4.5, cex = 1)
 box()
 
 if (nrow(annual_fish_count_2019) > 0) {
   arrows(
     x0 = annual_fish_count_2019$Year,
-    y0 = annual_fish_count_2019$Low,
+    y0 = annual_fish_count_2019$Low_k,
     x1 = annual_fish_count_2019$Year,
-    y1 = annual_fish_count_2019$High,
+    y1 = annual_fish_count_2019$High_k,
     length = 0.08,
     angle = 90,
     code = 3,
-    col = grey(0.82),
+    col = grey(0.72),
     lwd = 2
   )
 
   points(
     annual_fish_count_2019$Year,
-    annual_fish_count_2019$Total,
+    annual_fish_count_2019$Total_k,
     pch = 16,
-    cex = 0.7,
+    cex = 0.9,
     col = "black"
   )
 }
@@ -185,6 +203,20 @@ annual_bb_count <- annual_bb_count %>%
   filter(Year != 2019) %>%
   mutate(Segment = cumsum(c(1, diff(Year) != 1)))
 
+annual_bb_count <- annual_bb_count %>%
+  mutate(
+    Total_k = Total / 1000,
+    Low_k   = Low / 1000,
+    High_k  = High / 1000
+  )
+
+annual_bb_count_2019 <- annual_bb_count_2019 %>%
+  mutate(
+    Total_k = Total / 1000,
+    Low_k   = Low / 1000,
+    High_k  = High / 1000
+  )
+
 print(annual_bb_count)
 
 png(
@@ -197,11 +229,11 @@ png(
 
 par(mar = c(4, 7, 2, 2), cex = 1)
 
-yl <- c(0, max(c(annual_bb_count$High,
-                 annual_bb_count_2019$High), na.rm = TRUE) * 1.25)
+yl <- c(0, max(c(annual_bb_count$High_k,
+                 annual_bb_count_2019$High_k), na.rm = TRUE) * 1.25)
 
 plot(
-  Total ~ Year,
+  Total_k ~ Year,
   data = annual_bb_count,
   type = "n",
   axes = FALSE,
@@ -216,13 +248,13 @@ for (segment_id in unique(annual_bb_count$Segment)) {
 
   polygon(
     x = c(segment_data$Year, rev(segment_data$Year)),
-    y = c(segment_data$Low, rev(segment_data$High)),
+    y = c(segment_data$Low_k, rev(segment_data$High_k)),
     col = grey(0.82),
     border = NA
   )
 
   lines(
-    Total ~ Year,
+    Total_k ~ Year,
     data = segment_data,
     type = "l",
     lwd = 2
@@ -247,27 +279,27 @@ axis(side = 1,
      padj = -0.5)
 axis(side = 2, las = 1, hadj = 0.9)
 mtext(side = 1, "Year", line = 2.5, cex = 1)
-mtext(side = 2, "Number of Fish", line = 4.5, cex = 1)
+mtext(side = 2, "Thousands of Fish", line = 4.5, cex = 1)
 box()
 
 if (nrow(annual_bb_count_2019) > 0) {
   arrows(
     x0 = annual_bb_count_2019$Year,
-    y0 = annual_bb_count_2019$Low,
+    y0 = annual_bb_count_2019$Low_k,
     x1 = annual_bb_count_2019$Year,
-    y1 = annual_bb_count_2019$High,
+    y1 = annual_bb_count_2019$High_k,
     length = 0.08,
     angle = 90,
     code = 3,
-    col = grey(0.82),
+    col = grey(0.72),
     lwd = 2
   )
 
   points(
     annual_bb_count_2019$Year,
-    annual_bb_count_2019$Total,
+    annual_bb_count_2019$Total_k,
     pch = 16,
-    cex = 0.7,
+    cex = 0.9,
     col = "black"
   )
 }

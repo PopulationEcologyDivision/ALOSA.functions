@@ -7,6 +7,7 @@ library(tidyverse)
 # ==============================
 
 # Prepare data
+awbiodata[awbiodata$YEAR == 2015, "WEIGHT"] <- NA
 aw_plot <- awbiodata %>%
   filter(
     !is.na(YEAR),
@@ -96,6 +97,8 @@ ggsave(
 # =================================
 ### BLOOPS
 # =================================
+bbbiodata[bbbiodata$YEAR == 2015, "WEIGHT"] <- NA
+
 bb_plot <- bbbiodata %>%
   filter(
     !is.na(YEAR),

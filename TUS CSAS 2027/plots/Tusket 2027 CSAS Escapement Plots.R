@@ -97,11 +97,39 @@ for (yr in years) {
     ymin = -Inf,
     ymax = Inf
   )
+  
+  #group 0 and non-zero days
+  first_nonzero <- min(aw$dayofyear[aw$total > 0])
+  last_nonzero  <- max(aw$dayofyear[aw$total > 0])
+  
+  aw <- aw %>%
+    mutate(
+      period = case_when(
+        dayofyear < first_nonzero ~ "before",
+        dayofyear > last_nonzero  ~ "after",
+        TRUE                      ~ "during"
+      )
+    )
+  
+  first_nonzero <- min(bb$dayofyear[bb$total > 0])
+  last_nonzero  <- max(bb$dayofyear[bb$total > 0])
+  
+  bb <- bb %>%
+    mutate(
+      period = case_when(
+        dayofyear < first_nonzero ~ "before",
+        dayofyear > last_nonzero  ~ "after",
+        TRUE                      ~ "during"
+      )
+    )
+  
+  
+  
   # -----------------------
   # ALEWIFE PANEL
   # -----------------------
   
-  p_aw <- ggplot(aw, aes(dayofyear, total)) +
+  p_aw <- ggplot(aw, aes(dayofyear, total/1000)) +
    geom_vline(
       xintercept = c(april_start, may_start, june_start),
       colour = "grey70",
@@ -109,26 +137,34 @@ for (yr in years) {
     )+
     geom_ribbon(
       aes(
-        ymin = clow,
-        ymax = chigh
+        ymin = clow/1000,
+        ymax = chigh/1000
       ),
       fill = "firebrick",
       alpha = 0.25
     ) +
     geom_line(
+      data = subset(aw, period == "during"),
       colour = "firebrick4",
       linewidth = 1
     ) +
+    geom_line(
+      data = subset(aw, period != "during"),
+      aes(group = period),
+      colour = "firebrick4",
+      linewidth = 1,
+      linetype = "dotted"
+    )+
     scale_x_continuous(
       limits = c(global_xmin, global_xmax),
       breaks = seq(global_xmin, global_xmax, by = 7)
     ) +
     scale_y_continuous(
-      limits = c(0, aw_ymax)
+      limits = c(0, aw_ymax/1000)
     ) +
     labs(
       title = "Alewife",
-      y = "Number of Fish",
+      y = "Thousands of Fish",
       x = NULL
     ) +
     theme_classic() +
@@ -142,7 +178,7 @@ for (yr in years) {
   # BLUEBACK PANEL
   # -----------------------
   
-  p_bb <- ggplot(bb, aes(dayofyear, total)) +
+  p_bb <- ggplot(bb, aes(dayofyear, total/1000)) +
     geom_vline(
       xintercept = c(april_start, may_start, june_start),
       colour = "grey70",
@@ -150,26 +186,34 @@ for (yr in years) {
     )+
     geom_ribbon(
       aes(
-        ymin = clow,
-        ymax = chigh
+        ymin = clow/1000,
+        ymax = chigh/1000
       ),
       fill = "steelblue",
       alpha = 0.25
     ) +
     geom_line(
+      data = subset(bb, period == "during"),
       colour = "steelblue4",
       linewidth = 1
     ) +
+    geom_line(
+      data = subset(bb, period != "during"),
+      aes(group = period),
+      colour = "steelblue4",
+      linewidth = 1,
+      linetype = "dotted"
+    )+
     scale_x_continuous(
       limits = c(global_xmin, global_xmax),
       breaks = seq(global_xmin, global_xmax, by = 7)
     ) +
     scale_y_continuous(
-      limits = c(0, bb_ymax)
+      limits = c(0, bb_ymax/1000)
     ) +
     labs(
       title = "Blueback Herring",
-      y = "Number of Fish",
+      y = "Thousands of Fish",
       x = NULL
     ) +
     theme_classic() +
@@ -189,14 +233,21 @@ for (yr in years) {
     by = "dayofyear"
   ) %>%
     mutate(
-      aw_total = ifelse(is.na(aw_total), 0, aw_total),
-      bb_total = ifelse(is.na(bb_total), 0, bb_total),
-      total_run = aw_total + bb_total
-    ) %>%
-    filter(total_run > 0) %>%
-    mutate(
-      Alewife = aw_total / total_run,
-      `Blueback Herring` = bb_total / total_run
+      aw_total = coalesce(aw_total, 0),
+      bb_total = coalesce(bb_total, 0),
+      total_run = aw_total + bb_total,
+      
+      Alewife = if_else(
+        total_run == 0,
+        0,
+        aw_total / total_run
+      ),
+      
+      `Blueback Herring` = if_else(
+        total_run == 0,
+        0,
+        bb_total / total_run
+      )
     ) %>%
     pivot_longer(
       cols = c(Alewife, `Blueback Herring`),
@@ -216,7 +267,7 @@ for (yr in years) {
       colour = "grey70",
       linetype = 2
     )+
-    geom_line(linewidth = 1) +
+    geom_line(linewidth = 1, aes(alpha = Species)) +
     geom_hline(
       yintercept = 0.5,
       linetype = 2,
@@ -228,6 +279,12 @@ for (yr in years) {
         "Blueback Herring" = "steelblue"
       )
     ) +
+    scale_alpha_manual(
+      values = c(
+        "Alewife" = 0.7,
+        "Blueback Herring" = 0.7
+      ),
+      guide = "none")+
     scale_y_continuous(
       limits = c(0, 1)
     ) +
@@ -245,9 +302,9 @@ for (yr in years) {
     theme(
       plot.title = element_text(face = "bold"),
       axis.text.x = element_text(
-        angle = 90,
+        #angle = 90,
         vjust = 0.5,
-        hjust = 1
+        #hjust = 1
       ),
       legend.position = "bottom"
     )
@@ -270,8 +327,8 @@ for (yr in years) {
   ggsave(
     filename = paste0("Alosa_", 2000 + yr, ".png"),
     plot = final_plot,
-    width = 10,
-    height = 10,
+    width = 8,
+    height = 8,
     dpi = 300
   )
 }
@@ -302,7 +359,7 @@ vd <- vdcount26
 
 vd$dayofyear <- as.numeric(as.character(vd$dayofyear))
 
-p26 <- ggplot(vd, aes(dayofyear, total)) +
+p26 <- ggplot(vd, aes(dayofyear, total/1000)) +
   geom_vline(
     xintercept = c(april_start, may_start, june_start),
     colour = "grey70",
@@ -311,8 +368,8 @@ p26 <- ggplot(vd, aes(dayofyear, total)) +
   ) +
   geom_ribbon(
     aes(
-      ymin = clow,
-      ymax = chigh
+      ymin = clow/1000,
+      ymax = chigh/1000
     ),
     fill = "purple",
     alpha = 0.25
@@ -332,20 +389,95 @@ p26 <- ggplot(vd, aes(dayofyear, total)) +
   labs(
     title = "Alosa spp. 2026",
     x = "Day of Year",
-    y = "Number of Fish"
+    y = "Thousands of Fish"
   ) +
   theme_classic() +
   theme(
     axis.text.x = element_text(
-      angle = 90,
-      hjust = 1,
+      #angle = 90,
+      #hjust = 1,
       vjust = 0.5
     )
   )
 
-ggsave(
+ggsave( # reset the width and height to fit on a paper e.g., w = 6.5, h = 3 or someting
   filename = "Alosa_2026_single_species.png",
   plot = p26,
+  width = 10,
+  height = 5,
+  dpi = 300
+)
+
+# ==========================================
+# 2018 PLOT
+# ==========================================
+
+year_num <- 2018
+
+april_start <- as.numeric(
+  as.Date(paste0(year_num, "-04-01")) -
+    as.Date(paste0(year_num, "-01-01"))
+) + 1
+
+may_start <- as.numeric(
+  as.Date(paste0(year_num, "-05-01")) -
+    as.Date(paste0(year_num, "-01-01"))
+) + 1
+
+june_start <- as.numeric(
+  as.Date(paste0(year_num, "-06-01")) -
+    as.Date(paste0(year_num, "-01-01"))
+) + 1
+
+
+vd <- vdcount18
+
+vd$dayofyear <- as.numeric(as.character(vd$dayofyear))
+
+p18 <- ggplot(vd, aes(dayofyear, total/1000)) +
+  geom_vline(
+    xintercept = c(april_start, may_start, june_start),
+    colour = "grey70",
+    linewidth = 0.5,
+    linetype = "dashed"
+  ) +
+  geom_ribbon(
+    aes(
+      ymin = clow/1000,
+      ymax = chigh/1000
+    ),
+    fill = "purple",
+    alpha = 0.25
+  ) +
+  geom_line(
+    colour = "purple4",
+    linewidth = 1
+  ) +
+  scale_x_continuous(
+    limits = c(global_xmin, global_xmax),
+    breaks = seq(
+      global_xmin,
+      global_xmax,
+      by = 7
+    )
+  ) +
+  labs(
+    title = "Alosa spp. 2018",
+    x = "Day of Year",
+    y = "Thousands of Fish"
+  ) +
+  theme_classic() +
+  theme(
+    axis.text.x = element_text(
+      #angle = 90,
+      #hjust = 1,
+      vjust = 0.5
+    )
+  )
+
+ggsave( # reset the width and height to fit on a paper e.g., w = 6.5, h = 3 or someting
+  filename = "Alosa_2018_single_species.png",
+  plot = p18,
   width = 10,
   height = 5,
   dpi = 300
