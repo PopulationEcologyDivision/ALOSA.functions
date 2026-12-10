@@ -30,7 +30,7 @@ river_info <- list(
 )
 
 plot_dir <- path.expand("~/git/ALOSA.functions/TUS CSAS 2027/plots")
-dir.create(plot_dir, recursive = TRUE, showWarnings = FALSE)
+#dir.create(plot_dir, recursive = TRUE, showWarnings = FALSE)
 
 for (r in river_info) {
   
@@ -71,7 +71,7 @@ for (r in river_info) {
         ifelse(is.na(Landings_kg), 0, Landings_kg)
       ),
       
-      Landings_fish = Landings_kg / 0.24
+      Landings_fish = (Landings_kg / 0.24)/1000
     ) %>%
     select(
       YEAR,
@@ -92,7 +92,7 @@ for (r in river_info) {
     
     list(
       variable = "Landings_fish",
-      ylabel = "Catch (number of fish)",
+      ylabel = "Catch (thousands of fish)",
       legend = "Catch (fish)",
       suffix = "_annual_landings_fish.png"
     )
