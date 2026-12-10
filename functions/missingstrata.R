@@ -16,17 +16,24 @@
 
 missingstrata<-function(data,start.end,missingdoy){
   
+  #because we now (2026) pull in all data including 0 counts, this biases the model predictions low
+  #we can fix this by trimming the data here to only include counts for the predictions,
+  #then rebinding the 0 counts after
+  start.end<-c(min(data$dayofyear[data$mean>0],na.rm=T),max(data$dayofyear[data$mean>0],na.rm=T))
+  zero.counts<-data[data$dayofyear<start.end[1] | data$dayofyear>start.end[2],]
+  data<-data[data$dayofyear>=start.end[1] & data$dayofyear<=start.end[2],]
+  
+  
   #dataframe showing day numbers and strata 
   stratavec <- unique(data$strata)
   #the setdiff call below will allow for the blank dataframe to be created with
-  #all days of the year from start to end EXCLDUING the specficied missingdays
-  #where no counts were compeleted. this precents an error from occuring
-  #when the model trys to fill in predictions for the missing dayofyear factor
+  #all days of the year from start to end EXCLDUING the specified missingdays
+  #where no counts were completed. this prevents an error from occurring
+  #when the model tries to fill in predictions for the missing dayofyear factor
   junk99<-data.frame(dayofyear=factor(setdiff(start.end[1]:start.end[2],missingdoy),
                                       levels=c(as.character(setdiff(start.end[1]:start.end[2],missingdoy)))),
                     strata=factor(rep(stratavec,each=length(setdiff(start.end[1]:start.end[2],missingdoy))),
                                    levels=c(as.character(stratavec)))
-                     
                      )
 
   ##data from the database has rows with no counts removed. previously this script
@@ -78,7 +85,13 @@ missingstrata<-function(data,start.end,missingdoy){
     {
       data$se[i]=data$sd[i]/sqrt(data$n.counts[i])
     }
-  } 
+  }
+  
+  #rebind the 0 counts
+  data$dayofyear<-as.integer(as.character(data$dayofyear))
+  data$strata<-as.integer(data$strata)
+  data<-rbind(data,zero.counts)
+  
   #the output summary.data object is missing any dayofyears with 0 counts
   return(data)
 }

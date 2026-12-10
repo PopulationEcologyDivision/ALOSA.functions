@@ -137,10 +137,11 @@ twospecies.river.escapement<-function(count.data,
   
   
   #Extract DOY for first and last day that counts were conducted
-  start.end=first.last.day(data,
-                           "dayofyear",
-                           data$year[1],
-                           "total")
+  # start.end=first.last.day(data,
+  #                          "dayofyear",
+  #                          data$year[1],
+  #                          "total")
+  start.end = c(min(data$dayofyear),max(data$dayofyear))
   
   #Select only data from day of first count onwards
   data=data[data$dayofyear>=start.end[1] &

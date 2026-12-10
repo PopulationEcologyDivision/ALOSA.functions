@@ -26,7 +26,7 @@ awcount14$chigh<-ifelse(is.na(awcount14$chigh),0,awcount14$chigh) #set NAs to 0s
 bbcount14<-vdcount14[[2]]
 bbcount14$year<-2014
 #2015
-#missing samplnig data on June 11-13, need to fill in
+#missing sampling data on June 11-13, need to fill in
 pp15<-split_species(2015,2,channel)
 pp15$doy<-yday(pp15$date)
 #need to make the dataframe longer, one row for every observed fish
@@ -53,7 +53,7 @@ pp15$pred.prop<-ginv(predict(glmfit,newdata=doy.df,type="link"))
 pp15$BBprop<-ifelse(is.na(pp15$BBprop),pp15$pred.prop,pp15$BBprop)
 
 #fill in the date and day and mon cols for merging
-pp15$date<-as.Date(pp15$doy-1,format="%j",origin="1.1.2023") #-1 on doy as R indexes to 0
+pp15$date<-as.Date(pp15$doy-1,format="%j",origin="1.1.2015") #-1 on doy as R indexes to 0
 pp15$day<-day(pp15$date)
 pp15$mon<-month(pp15$date)
 
@@ -227,7 +227,7 @@ phcount23<-twospecies.river.escapement(ph23.count.data,
 #need to properly combine counts from both locations
 #alewife
 a1<-merge(vdcount23[[1]],phcount23[[1]],by=c("mon","day","dayofyear"),all.x=T)
-a1<-a1[sort(a1$dayofyear),]
+a1<-a1[order(a1$dayofyear),]
 a1$total<-a1$total.x+a1$total.y
 a1$CI.x<-a1$chigh.x-a1$clow.x
 a1$CI.y<-a1$chigh.y-a1$clow.y
@@ -250,7 +250,7 @@ awcount23$chigh<-ifelse(is.na(awcount23$chigh),0,awcount23$chigh) #set NAs to 0s
 
 
 b1<-merge(vdcount23[[2]],phcount23[[2]],by=c("mon","day","dayofyear"),all.x=T)
-b1<-b1[sort(b1$dayofyear),]
+b1<-b1[order(b1$dayofyear),]
 b1$total<-b1$total.x+b1$total.y
 b1$CI.x<-b1$chigh.x-b1$clow.x
 b1$CI.y<-b1$chigh.y-b1$clow.y
